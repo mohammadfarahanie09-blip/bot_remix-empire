@@ -8,7 +8,7 @@ binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "remix-empire-db"
+database_name = "remix-empire"
 database_id = "f2c42645-1892-439e-8b85-3df4b3720060"
 
 [vars]
