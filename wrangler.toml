@@ -1,0 +1,17 @@
+name = "remix-empire-system"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "remix-empire-db"
+database_id = "PASTE_YOUR_D1_DATABASE_ID_HERE"
+
+[vars]
+BOT_USERNAME = "YOUR_BOT_USERNAME"
+STORAGE_CHAT_ID = "-1001234567890"
+MANAGER_ID = "YOUR_TELEGRAM_NUMERIC_ID"

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Remix Empire | پنل مدیریت</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#0c0b12;color:#f5f2fb;font-family:Tahoma,Arial,sans-serif}
+    .wrap{max-width:980px;margin:35px auto;padding:18px}.brand{font-size:25px;font-weight:bold;letter-spacing:1px;color:#d9b4ff}
+    .muted{color:#aaa2b7;font-size:13px}.card{background:#171421;border:1px solid #30283e;border-radius:17px;padding:20px;margin:16px 0}
+    h2{font-size:18px;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+    input,button{font:inherit;border-radius:10px;padding:12px;width:100%;margin:6px 0}
+    input{background:#0e0c15;border:1px solid #40364e;color:white}button{background:#8b45cf;border:0;color:white;font-weight:bold;cursor:pointer}
+    button.secondary{background:#30283e}button.danger{background:#8e3047}.hidden{display:none}.row{display:flex;gap:8px;align-items:center}
+    .row button{width:auto}.song{padding:12px 0;border-bottom:1px solid #30283e}.song:last-child{border:0}
+    .link{direction:ltr;word-break:break-all;color:#c9a1f4;font-size:13px}.notice{padding:12px;border-radius:10px;background:#282036;margin:10px 0}
+    label{display:block;color:#c9c1d3;font-size:13px;margin-top:8px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">👑 REMIX EMPIRE</div>
+  <div class="muted">پنل اختصاصی مدیریت آهنگ و ربات تلگرام</div>
+
+  <section id="login" class="card">
+    <h2>ورود به پنل</h2>
+    <label>Telegram User ID</label><input id="loginId" inputmode="numeric" placeholder="شناسه عددی تلگرام">
+    <label>رمز ورود</label><input id="loginPin" type="password" placeholder="رمز ورود شما">
+    <button onclick="login()">ورود</button>
+    <div id="loginMsg" class="muted"></div>
+  </section>
+
+  <main id="app" class="hidden">
+    <div class="row">
+      <div style="flex:1"><div class="notice" id="who"></div></div>
+      <button class="secondary" onclick="logout()">خروج</button>
+    </div>
+    <div class="grid">
+      <section class="card">
+        <h2>🎵 افزودن آهنگ جدید</h2>
+        <label>نام آهنگ</label><input id="title" placeholder="مثلاً Remix 001">
+        <label>نام خواننده</label><input id="artist" placeholder="نام خواننده">
+        <label>فایل صوتی (حداکثر ۴۵ مگابایت)</label><input id="audio" type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac">
+        <button onclick="uploadSong()" id="uploadBtn">آپلود آهنگ و ساخت لینک</button>
+        <div id="uploadMsg" class="muted"></div>
+        <div id="newLink"></div>
+      </section>
+
+      <section id="adminBox" class="card hidden">
+        <h2>👥 مدیریت ادمین‌ها</h2>
+        <label>Telegram User ID ادمین جدید</label><input id="newAdminId" inputmode="numeric" placeholder="شناسه عددی">
+        <label>رمز ورود ادمین (حداقل ۶ رقم)</label><input id="newAdminPin" type="password" placeholder="رمز اختصاصی">
+        <button onclick="addAdmin()">افزودن ادمین</button>
+        <div id="adminMsg" class="muted"></div>
+        <div id="admins"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>📀 آهنگ‌های ثبت‌شده</h2>
+      <div id="songs" class="muted">در حال بارگذاری...</div>
+    </section>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+async function api(path, options={}) {
+  const r = await fetch(path, options);
+  const data = await r.json().catch(()=>({error:"پاسخ نامعتبر سرور"}));
+  if (!r.ok) throw new Error(data.error || "خطا");
+  return data;
+}
+async function login(){
+  $("loginMsg").textContent="در حال ورود...";
+  try{
+    const d=await api("/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({telegramId:$("loginId").value.trim(),pin:$("loginPin").value})});
+    showApp(d.role,d.id);
+  }catch(e){$("loginMsg").textContent=e.message;}
+}
+function showApp(role,id){
+  $("login").classList.add("hidden");$("app").classList.remove("hidden");
+  $("who").textContent=(role==="manager"?"👑 مدیر اصلی":"🛠 ادمین")+" | شناسه: "+id;
+  if(role==="manager")$("adminBox").classList.remove("hidden");
+  loadSongs();if(role==="manager")loadAdmins();
+}
+async function boot(){
+  try{const me=await api("/api/me");showApp(me.role,me.id);}catch{}
+}
+async function logout(){await api("/api/logout",{method:"POST"});location.reload();}
+async function uploadSong(){
+  const file=$("audio").files[0];
+  if(!file){$("uploadMsg").textContent="لطفاً فایل آهنگ را انتخاب کن.";return;}
+  const fd=new FormData();fd.append("title",$("title").value);fd.append("artist",$("artist").value);fd.append("audio",file);
+  $("uploadBtn").disabled=true;$("uploadMsg").textContent="در حال آپلود و ثبت آهنگ...";
+  try{
+    const d=await api("/api/songs",{method:"POST",body:fd});
+    $("uploadMsg").textContent="آهنگ با موفقیت ثبت شد.";
+    $("newLink").innerHTML='<div class="notice">لینک اختصاصی برای کپشن:<div class="link">'+d.link+'</div><button onclick="copyLink(\''+d.link+'\')">کپی لینک</button></div>';
+    $("title").value="";$("artist").value="";$("audio").value="";loadSongs();
+  }catch(e){$("uploadMsg").textContent=e.message;}
+  finally{$("uploadBtn").disabled=false;}
+}
+async function copyLink(link){await navigator.clipboard.writeText(link);alert("لینک کپی شد.");}
+async function loadSongs(){
+  try{
+    const d=await api("/api/songs");
+    $("songs").innerHTML=d.songs.length?d.songs.map(s=>'<div class="song"><b>'+esc(s.title)+'</b> — '+esc(s.artist||"نامشخص")+'<div class="muted">کد: '+s.id+' | ثبت‌کننده: '+esc(s.added_by)+' | دانلود: '+s.downloads+'</div>'+(window.isManager?'<button class="danger" onclick="deleteSong(\''+s.id+'\')">حذف آهنگ</button>':'')+'</div>').join(""):"هنوز آهنگی ثبت نشده است.";
+  }catch(e){$("songs").textContent=e.message;}
+}
+async function deleteSong(id){if(!confirm("این آهنگ حذف شود؟"))return;try{await api("/api/songs/"+id,{method:"DELETE"});loadSongs();}catch(e){alert(e.message);}}
+async function addAdmin(){
+  try{await api("/api/admins",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({telegramId:$("newAdminId").value.trim(),pin:$("newAdminPin").value})});$("adminMsg").textContent="ادمین اضافه شد.";$("newAdminId").value="";$("newAdminPin").value="";loadAdmins();}
+  catch(e){$("adminMsg").textContent=e.message;}
+}
+async function loadAdmins(){
+  try{const d=await api("/api/admins");$("admins").innerHTML=d.admins.map(a=>'<div class="song">شناسه: '+esc(a.telegram_id)+' <button class="danger" onclick="removeAdmin(\''+a.telegram_id+'\')">حذف ادمین</button></div>').join("")||"ادمینی ثبت نشده است.";}
+  catch(e){$("adminMsg").textContent=e.message;}
+}
+async function removeAdmin(id){if(!confirm("این ادمین حذف شود؟"))return;try{await api("/api/admins/"+id,{method:"DELETE"});loadAdmins();}catch(e){alert(e.message);}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+const originalShowApp=showApp;
+showApp=function(role,id){window.isManager=role==="manager";originalShowApp(role,id);};
+boot();
+</script>
+</body>
+</html>
