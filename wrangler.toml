@@ -1,5 +1,5 @@
 name = "remix-empire"
-main = "src/worker.js"
+main = "worker.js"
 compatibility_date = "2026-12-01"
 
 [assets]
