@@ -9,7 +9,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "remix-empire-db"
-database_id = "PASTE_YOUR_D1_DATABASE_ID_HERE"
+database_id = "f2c42645-1892-439e-8b85-3df4b3720060"
 
 [vars]
 BOT_USERNAME = "YOUR_BOT_USERNAME"
